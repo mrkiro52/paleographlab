@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Палеограф-детектив — pgvector</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --navy: #14335b;
+      --accent: #1f5a99;
+      --accent-soft: #e8f1fb;
+      --warn: #d35400;
+      --warn-soft: #fef3e8;
+      --green: #1e8449;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dbe3ee;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #0f172a;
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .deck {
+      width: min(1200px, 96vw);
+      height: min(675px, 88vh);
+      position: relative;
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 42px 52px 54px;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      background: var(--surface);
+    }
+
+    .slide.active { display: flex; }
+
+    .slide-title {
+      background: linear-gradient(135deg, #0f294a 0%, #1f5a99 100%);
+      color: #ffffff;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 64px 72px;
+    }
+
+    .slide-title .badge {
+      background: rgba(255, 255, 255, 0.16);
+      color: #dbeafe;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      margin-bottom: 22px;
+    }
+
+    .slide-title h1 {
+      font-size: 44px;
+      line-height: 1.15;
+      margin-bottom: 18px;
+      font-weight: 800;
+    }
+
+    .slide-title p {
+      font-size: 20px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      max-width: 820px;
+    }
+
+    .slide-title .meta {
+      margin-top: 40px;
+      font-size: 15px;
+      color: #bfdbfe;
+      display: flex;
+      gap: 28px;
+    }
+
+    h2 {
+      font-size: 28px;
+      color: var(--navy);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 3px solid var(--accent-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h2 span.tag {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      flex: 1;
+      align-items: center;
+    }
+
+    .grid-chart-text {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+      flex: 1;
+      align-items: center;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+
+    .card h3 {
+      font-size: 16px;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 14.5px;
+      line-height: 1.48;
+      color: var(--text);
+    }
+
+    .card ul { padding-left: 18px; }
+    .card li { margin-bottom: 5px; }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .kpi.warn { background: var(--warn-soft); }
+    .kpi .val { font-size: 24px; font-weight: 800; color: var(--navy); }
+    .kpi.warn .val { color: var(--warn); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr.highlight td { background: var(--warn-soft); font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .chart-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .chart-box img {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    code {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      background: #eef2f7;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0f294a;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      overflow: auto;
+    }
+
+    .callout {
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+      padding: 12px 15px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+
+    .callout.good {
+      background: #eafaf1;
+      border-left-color: var(--green);
+    }
+
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+
+    .controls button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 7px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .controls button:hover { background: #334155; }
+
+    .slide-num {
+      position: absolute;
+      bottom: 16px;
+      right: 28px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .slide-title .slide-num { color: rgba(255, 255, 255, 0.65); }
+
+    @media print {
+      body { background: #fff; height: auto; overflow: visible; display: block; }
+      .deck { width: 100%; height: auto; box-shadow: none; border-radius: 0; }
+      .slide { position: relative; display: flex !important; page-break-after: always; height: 100vh; }
+      .controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- СЛАЙД 1: Титульный -->
+  <section class="slide slide-title active">
+    <div class="badge">Лабораторная работа • PostgreSQL + pgvector</div>
+    <h1>«Палеограф-детектив»</h1>
+    <p>Поиск и количественная оценка палеографических искажений рукописей с помощью статистических эмбеддингов в <strong>pgvector</strong> и сравнение с нейросетью <strong>all-MiniLM-L6-v2</strong></p>
+    <div class="meta">
+      <span>Стек: PostgreSQL 18 + pgvector 1.0.0</span>
+      <span>Размерность: vector(128) + HNSW</span>
+      <span>Корпус: 1 оригинал + 10 искажений (144 слова)</span>
+    </div>
+    <div class="slide-num">1 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 2: Постановка задачи и датасет -->
+  <section class="slide">
+    <h2>Этап 1. Постановка задачи и генерация искажений <span class="tag">paleo_texts</span></h2>
+    <div class="grid-2">
+      <div>
+        <div class="card" style="margin-bottom: 14px;">
+          <h3>Цель эксперимента</h3>
+          <p>Построить в PostgreSQL систему, которая по <strong>статистическим векторам</strong> определяет, какие искажённые копии древнего текста ближе к оригиналу, а какие — дальше, и проверить адекватность метрик сходства.</p>
+        </div>
+        <div class="card">
+          <h3>Дизайн набора данных (144 слова, 1102 символа)</h3>
+          <ul>
+            <li>Контрольная группа <strong>rate ≈ 0.12</strong> (17 слов): пропуск, замена, перестановка букв, вставка — честное сравнение всех 4 типов ошибок.</li>
+            <li>Контрольная группа <strong>rate = 0.25</strong> (36 слов): пропуск (<code>dist_06</code>) против замены (<code>dist_07</code>).</li>
+            <li>Проверка «слепого пятна»: <strong>перестановка соседних слов</strong> (<code>dist_05</code>, rate = 0.15).</li>
+            <li>Тяжёлые искажения: сильные вставки (0.30) и комбинации ошибок (0.38 и 0.50).</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <table>
+          <thead>
+            <tr><th>label</th><th>Тип искажения</th><th class="num">error_rate</th><th class="num">Слов</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>original</code></td><td>Оригинал (без искажений)</td><td class="num">0.0000</td><td class="num">0</td></tr>
+            <tr><td><code>dist_01</code></td><td>Пропуск 1–2 букв (лёгкий)</td><td class="num">0.1181</td><td class="num">17</td></tr>
+            <tr><td><code>dist_02</code></td><td>Замена похожих букв (лёгкий)</td><td class="num">0.1181</td><td class="num">17</td></tr>
+            <tr><td><code>dist_03</code></td><td>Перестановка букв (лёгкий)</td><td class="num">0.1181</td><td class="num">17</td></tr>
+            <tr><td><code>dist_04</code></td><td>Вставка буквы (лёгкий)</td><td class="num">0.1181</td><td class="num">17</td></tr>
+            <tr class="highlight"><td><code>dist_05</code></td><td>Перестановка соседних слов</td><td class="num">0.1528</td><td class="num">22</td></tr>
+            <tr><td><code>dist_06</code></td><td>Пропуск 1–2 букв (средний)</td><td class="num">0.2500</td><td class="num">36</td></tr>
+            <tr><td><code>dist_07</code></td><td>Замена похожих букв (средний)</td><td class="num">0.2500</td><td class="num">36</td></tr>
+            <tr><td><code>dist_08</code></td><td>Вставка буквы (сильный)</td><td class="num">0.2986</td><td class="num">43</td></tr>
+            <tr><td><code>dist_09</code></td><td>Комбинация: пропуск + замена</td><td class="num">0.3819</td><td class="num">55</td></tr>
+            <tr><td><code>dist_10</code></td><td>Комбинация всех типов ошибок</td><td class="num">0.5000</td><td class="num">72</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="slide-num">2 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 3: Архитектура вектора и HNSW -->
+  <section class="slide">
+    <h2>Этапы 2–3. Функция <code>text_to_vector</code> и HNSW-индекс <span class="tag">PL/pgSQL • vector(128)</span></h2>
+    <div class="grid-2">
+      <div>
+        <div class="card" style="margin-bottom: 14px;">
+          <h3>Структура 128-мерного статистического вектора</h3>
+          <ul>
+            <li><strong>[1..33] (33 признака):</strong> нормированные частоты букв русского алфавита (<code>а..я, ё</code>) — ловят замены и пропуски.</li>
+            <li><strong>[34..97] (64 признака):</strong> хешированные символьные <strong>биграммы</strong> (<code>hashtext(bg) % 64</code>) — ловят перестановки и сдвиги.</li>
+            <li><strong>[98..119] (22 признака):</strong> хешированные символьные <strong>триграммы</strong> (<code>hashtext(tg) % 22</code>) — локальный контекст слова.</li>
+            <li><strong>[120..128] (9 признаков):</strong> макро-статистики (средняя длина и СКО длины слова, доля гласных, доли коротких/средних/длинных слов, TTR, доля удвоенных букв, плотность пробелов).</li>
+          </ul>
+        </div>
+        <div class="callout good">
+          <strong>Инженерная деталь:</strong> макро-признаки масштабированы к диапазону частот букв, а глобальная L2-нормировка намеренно не применена, чтобы честно сравнить поведение метрик <strong>Cosine (&lt;=&gt;)</strong> и <strong>L2 (&lt;-&gt;)</strong>.
+        </div>
+      </div>
+      <div>
+        <pre>-- Добавление вектора и расчёт в БД
+ALTER TABLE paleo_texts
+    ADD COLUMN embedding vector(128);
+
+UPDATE paleo_texts
+SET embedding = text_to_vector(content);
+
+-- HNSW-индексы для Cosine и L2
+CREATE INDEX paleo_texts_hnsw_cos_idx
+    ON paleo_texts
+    USING hnsw (embedding vector_cosine_ops)
+    WITH (m = 16, ef_construction = 64);
+
+CREATE INDEX paleo_texts_hnsw_l2_idx
+    ON paleo_texts
+    USING hnsw (embedding vector_l2_ops)
+    WITH (m = 16, ef_construction = 64);</pre>
+      </div>
+    </div>
+    <div class="slide-num">3 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 4: Вопрос 1 — Корреляция -->
+  <section class="slide">
+    <h2>Вопрос 1. Коррелирует ли расстояние с <code>error_rate</code>? <span class="tag">Pearson r = 0.937</span></h2>
+    <div class="kpi-row">
+      <div class="kpi"><div class="val">0.9371</div><div class="lbl">Pearson r (Cosine, все 10)</div></div>
+      <div class="kpi"><div class="val">0.9042</div><div class="lbl">Pearson r (L2, все 10)</div></div>
+      <div class="kpi"><div class="val">0.9503</div><div class="lbl">Pearson r (без перест. слов)</div></div>
+      <div class="kpi warn"><div class="val">0.9268</div><div class="lbl">Spearman ρ (без перест. слов)</div></div>
+    </div>
+    <div class="chart-box" style="max-height: 410px;">
+      <img src="../results/charts/01_distance_vs_error_rate.png" alt="Зависимость расстояния от error_rate" style="max-height: 395px;" />
+    </div>
+    <div class="slide-num">4 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 5: Вопрос 2 — Типы ошибок и Cosine vs L2 -->
+  <section class="slide">
+    <h2>Вопрос 2. Какой тип ошибки «дороже»? Cosine vs L2 <span class="tag">Сравнение при равном rate</span></h2>
+    <div class="grid-chart-text">
+      <div class="chart-box">
+        <img src="../results/charts/03_error_type_comparison.png" alt="Сравнение типов ошибок" />
+      </div>
+      <div>
+        <div class="card" style="margin-bottom: 12px;">
+          <h3>При rate = 0.25 (36 слов)</h3>
+          <p><strong>Замена похожих букв</strong> (<code>dist_07 = 0.002348</code>) оказалась в <strong>1.8× «дороже»</strong>, чем <strong>пропуск букв</strong> (<code>dist_06 = 0.001305</code>).</p>
+          <p style="margin-top: 6px;"><em>Почему:</em> замена создаёт двойной сдвиг (уменьшает частоту одной буквы и увеличивает частоту другой), а пропуск удаляет буквы пропорционально исходному распределению.</p>
+        </div>
+        <div class="card" style="margin-bottom: 12px;">
+          <h3>При rate = 0.12 (17 слов)</h3>
+          <p>Дороже всего — <strong>перестановка соседних букв</strong> (<code>0.000767</code>): разрушает сразу 3 биграммы и 4 триграммы. Дешевле всего — <strong>вставка</strong> (<code>0.000455</code>).</p>
+        </div>
+        <div class="callout good">
+          <strong>Cosine vs L2:</strong> ранжирование совпало (<code>ρ = 0.822</code>), но <strong>Cosine</strong> даёт более линейную связь с <code>error_rate</code> (<code>0.937</code> против <code>0.904</code>).
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">5 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 6: Вопрос 3 — Где статистика ломается -->
+  <section class="slide">
+    <h2>Вопрос 3. Где статистика ломается? Попарная матрица <span class="tag">Аномальные пары</span></h2>
+    <div class="grid-chart-text">
+      <div class="chart-box">
+        <img src="../results/charts/02_pairwise_heatmap.png" alt="Тепловая карта 11x11" />
+      </div>
+      <div>
+        <div class="card" style="margin-bottom: 12px;">
+          <h3>1. «Слепое пятно» — перестановка слов</h3>
+          <p><code>dist_05</code> (<code>rate = 0.1528</code>) получил <strong>1-е место по близости</strong> (<code>0.000217</code>), обогнав тексты с <code>rate = 0.1181</code>. Состав букв и длины слов вообще не изменились!</p>
+        </div>
+        <div class="card">
+          <h3>2. Искажения ближе друг к другу, чем к оригиналу</h3>
+          <table style="margin-top: 6px; font-size: 12px;">
+            <thead><tr><th>Пара</th><th class="num">dist(a,b)</th><th class="num">dist(b,orig)</th></tr></thead>
+            <tbody>
+              <tr class="highlight"><td><code>dist_04 ↔ dist_08</code> (вставки)</td><td class="num">0.001445</td><td class="num">0.002022</td></tr>
+              <tr><td><code>dist_01 ↔ dist_10</code> (проп./комб.)</td><td class="num">0.002680</td><td class="num">0.003382</td></tr>
+              <tr><td><code>dist_01 ↔ dist_09</code> (проп./проп.+зам.)</td><td class="num">0.003240</td><td class="num">0.003309</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top: 8px; font-size: 13px;"><strong>Причина:</strong> оба текста со вставками (<code>dist_04</code> и <code>dist_08</code>) смещают вектор в одном направлении (рост удвоений, длин слов и «размытие» n-грамм), становясь на <strong>28.5% ближе</strong> друг к другу, чем к оригиналу.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">6 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 7: Вопрос 4 — Сравнение с all-MiniLM-L6-v2 -->
+  <section class="slide">
+    <h2>Вопрос 4. Статистика против <code>all-MiniLM-L6-v2</code> <span class="tag">Spearman ρ = 0.576</span></h2>
+    <div class="chart-box" style="max-height: 290px; margin-bottom: 12px;">
+      <img src="../results/charts/04_stat_vs_minilm.png" alt="Сравнение с all-MiniLM-L6-v2" style="max-height: 280px;" />
+    </div>
+    <div class="grid-2" style="flex: 0;">
+      <div class="card">
+        <h3>Где статистика победила нейросеть</h3>
+        <p>Корреляция с <code>error_rate</code>: <strong>vector(128) r = 0.937</strong> против <strong>MiniLM r = 0.727</strong>. Англоязычный WordPiece-токенизатор <code>all-MiniLM-L6-v2</code> дробит кириллицу посимвольно и обрезает текст после <strong>256 токенов</strong> — поэтому ошибки во второй половине текста (<code>dist_03</code>, <code>dist_07</code>) модель просто «не увидела».</p>
+      </div>
+      <div class="card">
+        <h3>Где семантика заметила больше</h3>
+        <p>На <code>dist_05</code> (перестановка слов) <code>all-MiniLM-L6-v2</code> дал <code>0.001999</code> (сильнее оштрафовав нарушение порядка слов в начале текста), тогда как статистический вектор показал минимальное расстояние <code>0.000217</code>.</p>
+      </div>
+    </div>
+    <div class="slide-num">7 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 8: Итоговые выводы -->
+  <section class="slide">
+    <h2>Итоговые выводы <span class="tag">Резюме исследования</span></h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Что сработало отлично</h3>
+        <ul>
+          <li>128-мерный статистический вектор на чистом PL/pgSQL + <code>pgvector</code> (HNSW) точно отслеживает степень посимвольной порчи рукописи (<strong>Pearson r = 0.937</strong>, без перестановки слов — <strong>0.950</strong>).</li>
+          <li><strong>Косинусное расстояние (&lt;=&gt;)</strong> лучше L2 отражает линейный рост доли ошибок.</li>
+          <li>Для орфографического/палеографического контроля кириллицы специализированная статистика в БД работает быстрее, прозрачнее и точнее англоязычной <code>all-MiniLM-L6-v2</code>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Ограничения и практический совет</h3>
+        <ul>
+          <li><strong>Не улавливает:</strong> перестановки целых слов и смысловые подмены слов с похожим буквенным составом.</li>
+          <li><strong>Однонаправленный дрейф:</strong> копии с одинаковым типом ошибки (например, вставки) притягиваются друг к другу в векторном пространстве.</li>
+          <li><strong>Лучшая архитектура:</strong> гибрид — <em>символьный статистический вектор</em> (внутри PostgreSQL) + <em>мультиязычная семантическая модель</em> (например, <code>multilingual-e5</code>) для контроля порядка слов и смысла.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="slide-num">8 / 9</div>
+  </section>
+
+  <!-- СЛАЙД 9: Финал -->
+  <section class="slide slide-title">
+    <div class="badge">Защита лабораторной работы</div>
+    <h1>Спасибо за внимание!</h1>
+    <p>Готовы ответить на вопросы по SQL-реализации, архитектуре вектора и результатам экспериментов.</p>
+    <div class="meta">
+      <span>SQL: sql/paleo_detective.sql</span>
+      <span>Отчёт: results/REPORT.md</span>
+      <span>Графики: results/charts/</span>
+    </div>
+    <div class="slide-num">9 / 9</div>
+  </section>
+
+</div>
+
+<div class="controls">
+  <button id="prevBtn">← Назад</button>
+  <span id="counter">Слайд 1 из 9</span>
+  <button id="nextBtn">Вперёд →</button>
+  <span style="opacity: 0.7; margin-left: 12px;">(клавиши ← / →, печать в PDF: Cmd+P)</span>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const counter = document.getElementById("counter");
+  let idx = 0;
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+    counter.textContent = `Слайд ${idx + 1} из ${slides.length}`;
+  }
+
+  document.getElementById("prevBtn").onclick = () => { idx = Math.max(0, idx - 1); render(); };
+  document.getElementById("nextBtn").onclick = () => { idx = Math.min(slides.length - 1, idx + 1); render(); };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " ") { idx = Math.min(slides.length - 1, idx + 1); render(); }
+    if (e.key === "ArrowLeft") { idx = Math.max(0, idx - 1); render(); }
+  });
+</script>
+</body>
+</html>

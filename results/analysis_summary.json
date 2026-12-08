@@ -1,0 +1,175 @@
+{
+  "correlations_all_10": {
+    "cosine_pearson": 0.9371,
+    "cosine_spearman": 0.8218,
+    "l2_pearson": 0.9042,
+    "l2_spearman": 0.8218
+  },
+  "correlations_excl_word_swap": {
+    "cosine_pearson": 0.9503,
+    "cosine_spearman": 0.9268,
+    "l2_pearson": 0.9408,
+    "l2_spearman": 0.9268
+  },
+  "minilm_correlations_all_10": {
+    "cosine_pearson": 0.7268,
+    "cosine_spearman": 0.6462,
+    "l2_pearson": 0.6546,
+    "l2_spearman": 0.6462
+  },
+  "stat_vs_minilm_spearman": 0.5758,
+  "minilm_distances": {
+    "dist_01": {
+      "minilm_cos": 0.009249,
+      "minilm_l2": 0.136005
+    },
+    "dist_02": {
+      "minilm_cos": 0.008019,
+      "minilm_l2": 0.126644
+    },
+    "dist_03": {
+      "minilm_cos": 7.4e-05,
+      "minilm_l2": 0.012204
+    },
+    "dist_04": {
+      "minilm_cos": 0.006989,
+      "minilm_l2": 0.118227
+    },
+    "dist_05": {
+      "minilm_cos": 0.001999,
+      "minilm_l2": 0.063231
+    },
+    "dist_06": {
+      "minilm_cos": 0.015678,
+      "minilm_l2": 0.177076
+    },
+    "dist_07": {
+      "minilm_cos": 0.0065,
+      "minilm_l2": 0.114017
+    },
+    "dist_08": {
+      "minilm_cos": 0.011461,
+      "minilm_l2": 0.151401
+    },
+    "dist_09": {
+      "minilm_cos": 0.019948,
+      "minilm_l2": 0.199738
+    },
+    "dist_10": {
+      "minilm_cos": 0.014849,
+      "minilm_l2": 0.172332
+    }
+  },
+  "combined_table": [
+    {
+      "label": "dist_05",
+      "error_type": "Перестановка соседних слов",
+      "error_rate": 0.1528,
+      "stat_cos": 0.000217,
+      "stat_l2": 0.007921,
+      "stat_cos_rank": 1,
+      "stat_l2_rank": 1,
+      "minilm_cos": 0.001999,
+      "minilm_cos_rank": 2
+    },
+    {
+      "label": "dist_04",
+      "error_type": "Вставка лишней буквы (лёгкий)",
+      "error_rate": 0.1181,
+      "stat_cos": 0.000455,
+      "stat_l2": 0.011448,
+      "stat_cos_rank": 2,
+      "stat_l2_rank": 2,
+      "minilm_cos": 0.006989,
+      "minilm_cos_rank": 4
+    },
+    {
+      "label": "dist_01",
+      "error_type": "Пропуск 1–2 букв (лёгкий)",
+      "error_rate": 0.1181,
+      "stat_cos": 0.000628,
+      "stat_l2": 0.013448,
+      "stat_cos_rank": 3,
+      "stat_l2_rank": 3,
+      "minilm_cos": 0.009249,
+      "minilm_cos_rank": 6
+    },
+    {
+      "label": "dist_02",
+      "error_type": "Замена похожих букв (лёгкий)",
+      "error_rate": 0.1181,
+      "stat_cos": 0.000734,
+      "stat_l2": 0.014553,
+      "stat_cos_rank": 4,
+      "stat_l2_rank": 4,
+      "minilm_cos": 0.008019,
+      "minilm_cos_rank": 5
+    },
+    {
+      "label": "dist_03",
+      "error_type": "Перестановка соседних букв (лёгкий)",
+      "error_rate": 0.1181,
+      "stat_cos": 0.000767,
+      "stat_l2": 0.014884,
+      "stat_cos_rank": 5,
+      "stat_l2_rank": 5,
+      "minilm_cos": 7.4e-05,
+      "minilm_cos_rank": 1
+    },
+    {
+      "label": "dist_06",
+      "error_type": "Пропуск 1–2 букв (средний)",
+      "error_rate": 0.25,
+      "stat_cos": 0.001305,
+      "stat_l2": 0.019494,
+      "stat_cos_rank": 6,
+      "stat_l2_rank": 6,
+      "minilm_cos": 0.015678,
+      "minilm_cos_rank": 9
+    },
+    {
+      "label": "dist_08",
+      "error_type": "Вставка лишней буквы (сильный)",
+      "error_rate": 0.2986,
+      "stat_cos": 0.002022,
+      "stat_l2": 0.024179,
+      "stat_cos_rank": 7,
+      "stat_l2_rank": 7,
+      "minilm_cos": 0.011461,
+      "minilm_cos_rank": 7
+    },
+    {
+      "label": "dist_07",
+      "error_type": "Замена похожих букв (средний)",
+      "error_rate": 0.25,
+      "stat_cos": 0.002348,
+      "stat_l2": 0.026144,
+      "stat_cos_rank": 8,
+      "stat_l2_rank": 8,
+      "minilm_cos": 0.0065,
+      "minilm_cos_rank": 3
+    },
+    {
+      "label": "dist_09",
+      "error_type": "Комбинация: пропуск + замена (сильная)",
+      "error_rate": 0.3819,
+      "stat_cos": 0.003309,
+      "stat_l2": 0.030971,
+      "stat_cos_rank": 9,
+      "stat_l2_rank": 9,
+      "minilm_cos": 0.019948,
+      "minilm_cos_rank": 10
+    },
+    {
+      "label": "dist_10",
+      "error_type": "Комбинация всех типов ошибок (очень сильная)",
+      "error_rate": 0.5,
+      "stat_cos": 0.003382,
+      "stat_l2": 0.031271,
+      "stat_cos_rank": 10,
+      "stat_l2_rank": 10,
+      "minilm_cos": 0.014849,
+      "minilm_cos_rank": 8
+    }
+  ]
+}

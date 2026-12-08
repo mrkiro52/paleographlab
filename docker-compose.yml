@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: paleo_pgvector
+    environment:
+      POSTGRES_USER: paleo
+      POSTGRES_PASSWORD: paleo_password
+      POSTGRES_DB: paleo_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./sql:/sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paleo -d paleo_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10

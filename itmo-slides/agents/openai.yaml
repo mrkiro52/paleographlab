@@ -1,0 +1,7 @@
+interface:
+  display_name: "ITMO Slides"
+  short_description: "Светлые презентации к лабораторным в стиле ИТМО (PPTX + PDF)"
+  icon_large: "./assets/preview.png"
+  default_prompt: "Используй $itmo-slides, чтобы собрать презентацию к защите лабораторной по моим материалам."
+policy:
+  allow_implicit_invocation: true
